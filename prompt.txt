@@ -1,0 +1,27 @@
+i want to make a poc site for UFC (Utah Film Center)'s charity event where people vote and bet on Oscar awards.  The amount they lost in "betting" is the amount they give in donations and the amount the win goes toward raffle tickets. attached image is a sample ballot
+
+This is a ballot for the 2026 Oscars, listing categories and nominees. The instructions for this ballot are to identify the amount of betting ($5,$10,$20, or other) and to select which nominee I think will win. If I did not choose the right nominee for the film, the dollar amount I bet is what I donate. If I selected the right winner, then I get the value that I bet in tickets. ($5 = 1 ticket). Vet this against last year's winners, and compile how much I donate and how many tickets I get.
+
+
+use case
+  UFC employee
+    - has vote results page where they can fill in the actual oscars results as teh votes come in.  ufc user can manually update a result.  site would also suggest winning results live as the results come in.
+    -after oscars results have ofically finished coming in, the charity attendees will go to the ufc employees to get their physical raffle tickets.
+    -after event should have a page where they can see all the ballots, bets, results, etc.
+  Charity Attendee
+    -scans qr code on ballot
+    -uploads photo of ballot (before they even get to the event)
+    -converts image vote data + user info.  it should validate that is has all the valid data it needs, and notify user of invalid data
+    -Vote data converted to amt owed in donations & donation tix earned
+    -user is taken to a page where they can view their results
+      -maybe that page has a qr code so the ufc employee has an easy way to see how many tickets they shoudl get
+
+
+	  i want to make a poc site for UFC (Utah Film Center)'s charity event where people vote and bet on Oscar awards.  The amount they lost in "betting" is the amount they give in donations and the amount the win goes toward raffle tickets. attached image is a sample ballot
+
+This is a ballot for the 2026 Oscars, listing categories and nominees. The instructions for this ballot are to identify the amount of betting ($5,$10,$20, or other) and to select which nominee I think will win. If I did not choose the right nominee for the film, the dollar amount I bet is what I donate. If I selected the right winner, then I get the value that I bet in tickets. ($5 = 1 ticket). Vet this against last year's winners, and compile how much I donate and how many tickets I get.
+
+
+there will be only ~100-500 users
+store data in json files not a database
+taken/uploaded photos should be converted to voting data via ai (stub out the function for now) and the manual form should be populated for user to confirm

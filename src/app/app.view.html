@@ -1,0 +1,489 @@
+<a
+  class="visually-hidden-focusable position-absolute top-0 start-0 bg-white p-3 z-3"
+  href="#content"
+  >Skip to content</a
+>
+<header data-bs-theme="light" class="bg-white border-bottom border-secondary border-4 py-3">
+  <div class="container d-flex align-items-center gap-3">
+    <a href="https://utahfilmcenter.org/" aria-label="Utah Film Center home"
+      ><img
+        src="https://utahfilmcenter.org/wp-content/uploads/2020/09/UTFClogoWtag_05012017_blue_80x100.png"
+        alt="Utah Film Center"
+        width="48"
+        height="60"
+    /></a>
+    <div>
+      <h1 class="h3 mb-1">Oscar Night Ballots</h1>
+      <p class="small text-body-secondary mb-0">
+        A Giving Game &middot; Film Exhibition, Media Education, and Artist Support
+      </p>
+    </div>
+    @if (store.ready()) {
+      <div class="ms-auto">
+        <label for="ceremony-select" class="form-label small mb-1">Ceremony</label>
+        <select
+          #eventSelect
+          id="ceremony-select"
+          class="form-select"
+          [disabled]="store.busy()"
+          (change)="changeEvent(eventSelect)"
+        >
+          @for (event of store.events(); track event.id) {
+            <option [value]="event.id" [selected]="store.eventId() === event.id">
+              {{ event.name }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+</header>
+<main id="content" class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-xl-9 col-xxl-8">
+      @if (store.ready() && store.staff()) {
+        <nav class="nav nav-pills flex-wrap gap-2 mb-4" aria-label="Ballot navigation">
+          @for (item of tabs; track item.id) {
+            @if (item.id === 'me' || store.staff()) {
+              <button
+                type="button"
+                class="nav-link"
+                [class.active]="tab() === item.id"
+                [attr.aria-current]="tab() === item.id ? 'page' : null"
+                (click)="tab.set(item.id)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          }
+        </nav>
+      }
+      @if (store.ready()) {
+        @if (store.staff()) {
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm mb-3"
+            [disabled]="store.busy()"
+            (click)="signOut()"
+          >
+            Staff sign out
+          </button>
+        }
+      }
+      <div role="status" aria-live="polite">
+        @if (store.message()) {
+          <p class="alert alert-info">{{ store.message() }}</p>
+        }
+        @if (store.busy()) {
+          <p class="text-body-secondary">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Working...
+          </p>
+        }
+      </div>
+      @if (store.error()) {
+        <div class="alert alert-danger" role="alert">{{ store.error() }}</div>
+      }
+      @if (store.ready()) {
+        @switch (tab()) {
+          @case ('me') {
+            @if (draft(); as currentDraft) {
+              @if (store.config().locked) {
+                <p class="alert alert-warning">
+                  Ballots are locked. Your draft cannot be submitted until staff unlock them.
+                </p>
+              }
+              @if (draftEventId() !== store.eventId()) {
+                <p class="alert alert-warning">
+                  This draft belongs to a different ceremony and cannot be submitted here. Cancel it
+                  or switch back.
+                </p>
+              }
+              <app-ballot-editor
+                [draft]="currentDraft"
+                [busy]="store.busy()"
+                [locked]="store.config().locked || draftEventId() !== store.eventId()"
+                (saved)="submit($event)"
+                (cancelled)="draft.set(null)"
+              />
+            } @else {
+              @if (store.config().locked) {
+                <p class="alert alert-warning">Ballots are locked.</p>
+              } @else {
+                <section class="card shadow-sm mb-4" aria-labelledby="add-title">
+                  <div class="card-body p-4">
+                    <h2 id="add-title" class="h4">
+                      {{ store.mine() ? 'Replace your ballot' : 'Add your ballot' }}
+                    </h2>
+                    <p class="text-body-secondary">
+                      Snap a photo of your paper ballot, upload one, or enter your picks by hand.
+                      Photo recognition is not implemented yet; photo and upload use simulated data.
+                      Review and enter your actual details and picks manually.
+                    </p>
+                    <div class="d-grid gap-3">
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-lg"
+                        [disabled]="store.busy()"
+                        (click)="camera.click()"
+                      >
+                        <span class="material-symbols-outlined me-2" aria-hidden="true"
+                          >photo_camera</span
+                        >Take a photo
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary"
+                        [disabled]="store.busy()"
+                        (click)="upload.click()"
+                      >
+                        <span class="material-symbols-outlined me-2" aria-hidden="true"
+                          >upload_file</span
+                        >Upload a file
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary"
+                        [disabled]="store.busy()"
+                        (click)="startManual()"
+                      >
+                        <span class="material-symbols-outlined me-2" aria-hidden="true"
+                          >edit_note</span
+                        >Enter by hand
+                      </button>
+                    </div>
+                    <input
+                      #camera
+                      hidden
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      (change)="readPhoto($event)"
+                    />
+                    <input
+                      #upload
+                      hidden
+                      type="file"
+                      accept="image/*"
+                      (change)="readPhoto($event)"
+                    />
+                  </div>
+                </section>
+              }
+              @if (store.mine(); as ballot) {
+                @if (store.mineScore(); as result) {
+                  <section class="card shadow-sm mb-4">
+                    <div class="card-body">
+                      <h2 class="h4">{{ ballot.name }}</h2>
+                      <app-ballot-summary [score]="result" />
+                      <p>
+                        Show this at pickup:
+                        <strong class="fs-3 text-primary-emphasis">{{ ballot.code }}</strong>
+                      </p>
+                      @if (store.mineRedemption().at) {
+                        <p class="text-success mt-3">Tickets collected.</p>
+                      }
+                      @if (store.mineRedemption().paid) {
+                        <p class="text-success mt-3">Donation received. Thank you!</p>
+                      }
+                    </div>
+                  </section>
+                  <section class="card shadow-sm">
+                    <div class="card-body">
+                      <h2 class="h4">Your picks</h2>
+                      <app-ballot-summary [score]="result" [details]="true" />
+                    </div>
+                  </section>
+                }
+              }
+            }
+          }
+          @case ('results') {
+            @if (store.staff()) {
+              <section class="card shadow-sm mb-4">
+                <div class="card-body">
+                  <h2 class="h4">Event settings</h2>
+                  <label for="ceremony" class="form-label">Ceremony</label>
+                  <input
+                    #ceremony
+                    id="ceremony"
+                    class="form-control mb-3"
+                    [value]="store.config().show"
+                    [disabled]="store.busy()"
+                    (change)="store.updateConfig({ show: ceremony.value })"
+                  />
+                  <div class="d-flex flex-wrap gap-2 mb-3">
+                    <label for="new-ceremony" class="visually-hidden">New ceremony name</label>
+                    <input
+                      #newCeremony
+                      id="new-ceremony"
+                      class="form-control w-auto"
+                      maxlength="200"
+                      placeholder="New ceremony name"
+                      [disabled]="store.busy()"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary"
+                      [disabled]="store.busy()"
+                      (click)="createEvent(newCeremony)"
+                    >
+                      Add ceremony
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      [disabled]="store.busy() || store.events().length <= 1"
+                      (click)="removeEvent()"
+                    >
+                      Remove ceremony
+                    </button>
+                  </div>
+                  <p class="small text-body-secondary">
+                    Only ceremonies without ballots or pickup records can be removed. All ceremonies
+                    use the 2026 sample nominees.
+                  </p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="store.busy()"
+                      (click)="store.suggest()"
+                    >
+                      Check for winners
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary"
+                      [disabled]="store.busy()"
+                      (click)="store.updateConfig({ locked: !store.config().locked })"
+                    >
+                      {{ store.config().locked ? 'Unlock' : 'Lock' }} ballots
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary"
+                      [disabled]="store.busy()"
+                      (click)="store.fillTestWinners()"
+                    >
+                      Fill 2026 winners (test)
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      [disabled]="store.busy()"
+                      (click)="store.updateConfig({ winners: {} })"
+                    >
+                      Clear winners
+                    </button>
+                  </div>
+                  <p class="small text-body-secondary mt-3 mb-0">
+                    The nominee list and test winners use the 2026 sample ballot. Confirm the
+                    ceremony and every suggested winner before applying results.
+                  </p>
+                </div>
+              </section>
+              <section class="card shadow-sm mb-4">
+                <div class="card-body">
+                  <h2 class="h4">Winners</h2>
+                  @for (category of categories; track category; let i = $index) {
+                    <div class="mb-3">
+                      <label [for]="'winner-' + i" class="form-label">{{ category }}</label>
+                      <select
+                        #winner
+                        [id]="'winner-' + i"
+                        class="form-select"
+                        [value]="store.config().winners[category] ?? ''"
+                        [disabled]="store.busy()"
+                        (change)="store.updateWinner(category, winner.value)"
+                      >
+                        <option value="" [selected]="!store.config().winners[category]">
+                          -- no winner selected --
+                        </option>
+                        @if (store.config().winners[category]; as currentWinner) {
+                          @if (!nominees[category].includes(currentWinner)) {
+                            <option [value]="currentWinner" [selected]="true">
+                              Previously saved: {{ currentWinner }}
+                            </option>
+                          }
+                        }
+                        @for (nominee of nominees[category]; track nominee) {
+                          <option
+                            [value]="nominee"
+                            [selected]="store.config().winners[category] === nominee"
+                          >
+                            {{ nominee }}
+                          </option>
+                        }
+                      </select>
+                      @if (store.config().winners[category]; as currentWinner) {
+                        @if (remainingNominees(category, currentWinner).length) {
+                          <label [for]="'tie-' + i" class="form-label small mt-2">
+                            Add tied winner (optional)
+                          </label>
+                          <select
+                            #tie
+                            [id]="'tie-' + i"
+                            class="form-select"
+                            [disabled]="store.busy()"
+                            (change)="addTiedWinner(category, tie)"
+                          >
+                            <option value="">-- add tied winner --</option>
+                            @for (
+                              nominee of remainingNominees(category, currentWinner);
+                              track nominee
+                            ) {
+                              <option [value]="nominee">{{ nominee }}</option>
+                            }
+                          </select>
+                        }
+                      }
+                      @if (store.suggestions()[category]; as suggestion) {
+                        @if (suggestion !== store.config().winners[category]) {
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary mt-2"
+                            [disabled]="store.busy()"
+                            (click)="store.updateWinner(category, suggestion)"
+                          >
+                            Use {{ suggestion }}
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              </section>
+            }
+          }
+          @case ('pickup') {
+            @if (store.staff()) {
+              <section class="card shadow-sm mb-4">
+                <div class="card-body">
+                  <h2 class="h4">Ticket pickup</h2>
+                  <label for="pickup-search" class="form-label">Code or name</label
+                  ><input
+                    #search
+                    id="pickup-search"
+                    type="search"
+                    class="form-control"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                    [value]="query()"
+                    (input)="query.set(search.value)"
+                  />
+                </div>
+              </section>
+              @for (row of hits(); track row.ballot.id) {
+                <section class="card shadow-sm mb-3">
+                  <div class="card-body">
+                    <h3 class="h5">
+                      {{ row.ballot.name }}
+                      <span class="text-body-secondary">({{ row.ballot.code }})</span>
+                    </h3>
+                    <app-ballot-summary [score]="row.score" />
+                    <p>
+                      <strong>Tickets:</strong>
+                      {{
+                        row.redemption.at
+                          ? 'Given (' + row.redemption.tickets + ')'
+                          : 'Not yet given'
+                      }}
+                    </p>
+                    <p>
+                      <strong>Donation:</strong>
+                      @if (row.redemption.paid) {
+                        <span class="text-success"
+                          >Received ({{
+                            row.redemption.paidAmount | currency: 'USD' : 'symbol' : '1.0-0'
+                          }})</span
+                        >
+                      } @else if (row.score.donate) {
+                        <span
+                          >{{ row.score.donate | currency: 'USD' : 'symbol' : '1.0-0' }} not yet
+                          received</span
+                        >
+                      } @else {
+                        None currently owed
+                      }
+                    </p>
+                    @if (row.redemption.paid && row.redemption.paidAmount !== row.score.donate) {
+                      <p class="alert alert-warning">
+                        The recorded donation differs from the current amount owed. Check updated
+                        results and the receipt.
+                      </p>
+                    }
+                    <div class="d-flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary"
+                        [disabled]="store.busy()"
+                        (click)="store.markTickets(row.ballot.id)"
+                      >
+                        {{
+                          row.redemption.at
+                            ? 'Undo tickets given (' + row.redemption.tickets + ')'
+                            : 'Mark tickets given'
+                        }}
+                      </button>
+                      @if (row.score.donate || row.redemption.paid) {
+                        <button
+                          type="button"
+                          class="btn btn-outline-primary"
+                          [disabled]="store.busy()"
+                          (click)="store.toggleDonation(row.ballot.id)"
+                        >
+                          {{
+                            row.redemption.paid
+                              ? 'Undo donation received'
+                              : 'Mark donation received'
+                          }}
+                        </button>
+                      }
+                    </div>
+                    <details class="mt-3">
+                      <summary>Picks</summary>
+                      <app-ballot-summary [score]="row.score" [details]="true" />
+                    </details>
+                  </div>
+                </section>
+              } @empty {
+                @if (query().trim()) {
+                  <p role="status">
+                    {{ store.ballots().length ? 'No match.' : 'No ballots found yet.' }}
+                  </p>
+                }
+              }
+            }
+          }
+          @case ('all') {
+            @if (store.staff()) {
+              <h2 class="h4">All ballots</h2>
+              <p class="alert alert-light border">
+                {{ store.ballots().length }} ballots &middot; donations
+                {{ store.totals().donate | currency: 'USD' : 'symbol' : '1.0-0' }} &middot; tickets
+                {{ store.totals().tickets }}
+              </p>
+              @for (row of store.rows(); track row.ballot.id) {
+                <details class="card mb-3">
+                  <summary class="card-header">
+                    {{ row.ballot.name }} ({{ row.ballot.code }}):
+                    {{ row.score.donate | currency: 'USD' : 'symbol' : '1.0-0' }},
+                    {{ row.score.tickets }} tickets{{ row.redemption.at ? ', collected' : ''
+                    }}{{ row.redemption.paid ? ', donation received' : '' }}
+                  </summary>
+                  <div class="card-body">
+                    <p class="text-body-secondary">{{ row.ballot.email }}</p>
+                    <app-ballot-summary [score]="row.score" [details]="true" />
+                  </div>
+                </details>
+              }
+            }
+          }
+        }
+      }
+    </div>
+  </div>
+</main>
+<footer class="container text-center text-body-secondary small pb-4">
+  <a href="https://utahfilmcenter.org/">Utah Film Center</a> &middot; All proceeds will be donated
+</footer>

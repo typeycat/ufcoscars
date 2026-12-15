@@ -1,0 +1,28 @@
+@use 'bootstrap/scss/bootstrap' with (
+  $primary: #00395d,
+  $secondary: #017ca7,
+  $success: #177f43,
+  $danger: #bf2d32,
+  $warning: #d69835,
+  $body-bg: #fffbef,
+  $font-family-sans-serif: (
+    'Rubik',
+    system-ui,
+    sans-serif,
+  ),
+  $headings-font-family: (
+    'Merriweather',
+    Georgia,
+    serif,
+  ),
+  $headings-color: #00395d,
+  $input-btn-padding-y: 0.65rem
+);
+@import 'material-symbols/outlined.css';
+
+.material-symbols-outlined {
+  vertical-align: middle;
+}
+.btn {
+  text-transform: uppercase;
+}
