@@ -403,6 +403,37 @@ describe('Angular ballot UI', () => {
     expect(reader).toHaveBeenCalledTimes(4);
   });
 
+  it('populates identity for camera and upload with either simulated ballot', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const app = fixture.componentInstance;
+    const root: HTMLElement = fixture.nativeElement;
+    const random = vi.spyOn(Math, 'random');
+    try {
+      for (const value of [0, 0.5]) {
+        random.mockReturnValue(value);
+        for (const selector of ['input[capture]', 'input[type="file"]:not([capture])']) {
+          const input = root.querySelector<HTMLInputElement>(selector)!;
+          Object.defineProperty(input, 'files', {
+            configurable: true,
+            value: [new File(['image'], 'ballot.jpg', { type: 'image/jpeg' })],
+          });
+          input.dispatchEvent(new Event('change'));
+          await fixture.whenStable();
+          expect(root.querySelector<HTMLInputElement>('#guest-name')?.value).toBeTruthy();
+          expect(root.querySelector<HTMLInputElement>('#guest-email')?.value).toMatch(
+            /^\S+@\S+\.\S+$/,
+          );
+          expect(root.textContent).toContain('simulated test details');
+          app.draft.set(null);
+          await fixture.whenStable();
+        }
+      }
+    } finally {
+      random.mockRestore();
+    }
+  });
+
   it('placeholder photo reader output always parses into a 24-line draft', async () => {
     const reader = TestBed.inject(PhotoReader);
     for (let i = 0; i < 50; i++) {
