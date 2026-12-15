@@ -15,6 +15,7 @@ import {
   StoredBallot,
 } from './ballot';
 import { PhotoReader } from './photo-reader';
+import { LOCAL_STATE_KEY, LocalBallotStorage } from './local-ballot-storage';
 
 interface Ceremony {
   id: string;
@@ -58,6 +59,7 @@ export class BallotStore {
   );
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoReader = inject(PhotoReader);
+  private readonly storage = inject(LocalBallotStorage);
   private initialization?: Promise<void>;
   private pendingRefresh?: Promise<void>;
 
@@ -82,11 +84,22 @@ export class BallotStore {
       this.message.set('');
       if (testLoginError)
         this.report('Could not sign in with the temporary test link', testLoginError);
+      const refreshFromStorage = (event: StorageEvent) => {
+        if (
+          event.storageArea === localStorage &&
+          (event.key === LOCAL_STATE_KEY || event.key === null)
+        )
+          void this.refresh().catch((error) => this.report('Could not refresh data', error));
+      };
+      window.addEventListener('storage', refreshFromStorage);
       const timer = setInterval(() => {
         if (!this.busy() && !this.pendingRefresh)
           void this.refresh().catch((error) => this.report('Could not refresh data', error));
       }, 5000);
-      this.destroyRef.onDestroy(() => clearInterval(timer));
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('storage', refreshFromStorage);
+        clearInterval(timer);
+      });
     } catch (error) {
       this.report('Could not initialize the application', error);
     }
@@ -97,23 +110,7 @@ export class BallotStore {
     data?: unknown,
     eventId = this.eventId(),
   ): Promise<unknown> {
-    const headers: Record<string, string> = {};
-    if (data !== undefined) headers['Content-Type'] = 'application/json';
-    if (eventId) headers['X-Event-Id'] = eventId;
-    const response = await fetch(`/api/${url}`, {
-      method,
-      credentials: 'same-origin',
-      headers,
-      body: data === undefined ? undefined : JSON.stringify(data),
-    });
-    const result: unknown = await response.json();
-    if (!response.ok) {
-      const value = record(result);
-      throw new Error(
-        typeof value['error'] === 'string' ? value['error'] : `Server returned ${response.status}.`,
-      );
-    }
-    return result;
+    return this.storage.request(url, method, data, eventId);
   }
   async refresh(): Promise<void> {
     if (this.pendingRefresh) await this.pendingRefresh;
@@ -195,7 +192,14 @@ export class BallotStore {
     }
   }
   private requireStaff(): void {
-    if (!this.staff()) throw new Error('Staff access is required.');
+    if (!this.staff()) throw new Error('Staff demo mode is required.');
+  }
+  async enableStaffDemo(): Promise<void> {
+    await this.perform('Could not enable staff demo mode', async () => {
+      await this.request('staff/test-login', 'POST', { ufc: 'mrb' });
+      await this.refresh();
+      this.message.set('Staff demo mode enabled on this tab.');
+    });
   }
   async logout(): Promise<void> {
     await this.perform('Could not sign out', async () => {

@@ -1,29 +1,25 @@
 # Utah Film Center Oscar Ballots
 
-Angular 22 POC with Bootstrap and a small Node.js server. Ballots, event configuration and pickup records are persisted to a private JSON file; no database is required.
+Angular 22 browser-local demo with Bootstrap. Ballots, event configuration and pickup records are stored in the browser; no server or database is required. This is not a shared event system.
 
 ## Run locally
 
-Use Node 22.22.3+ or 24.15+ (Node 26+ is also supported). The server imports the shared TypeScript nominee data directly using Node's built-in type stripping.
+Use Node 22.22.3+ or 24.15+ (Node 26+ is also supported).
 
 ```powershell
-Set-Location site
 npm ci
-npm start
+npm run ng -- serve
 ```
 
-Open http://localhost:3000/. `npm start` builds the frontend and starts the server; after building, `npm run serve` starts it without rebuilding. A staff session lasts up to eight hours or until sign-out or server restart. Guest ballots are associated with an HttpOnly browser cookie: users must return in the same browser to see or replace their ballot; staff can find a ballot using its pickup code.
-
-**Temporary testing only:** Open http://localhost:3000/?ufc=mrb to sign in as staff. The parameter is removed from the address after use. There is no password login. This publicly known link is not secure: anyone who knows it can access all staff features and ballot data. Do not expose this server publicly, including through a reverse proxy, or use real personal data. Replace this test login with proper authentication before deployment.
+Open http://localhost:4200/. The staff demo button enables management features in the current tab; it is not authentication. The old `?ufc=mrb` test link also enables demo mode and is removed from the address. Sign-out disables demo mode in that tab only.
 
 ## Storage and deployment
 
-- The default file is `site/data/event.json`, outside the public build directory and ignored by Git. Set `DATA_DIR` to an absolute, private persistent directory outside the static asset directory. Avoid symbolic links into the public directory. Event data includes names, email addresses, votes and donation records: restrict file and directory permissions, retain only as needed and make encrypted, access-controlled backups.
-- On first startup with the previous single-ceremony format, the server writes `event.legacy.json` as a backup before migrating to versioned ceremony storage. An existing mismatched backup blocks migration; restore or move it deliberately before retrying. Unknown storage versions are rejected.
-- The server writes a temporary file then atomically renames it; it serializes writes within a single process. Use **one server process on one machine with a local persistent disk**. Do not use multiple processes, containers sharing the file, network filesystems, or ephemeral serverless storage. The server must stay running and the machine must have enough disk space. JSON is intended for this small POC, not a horizontally scaled service.
-- The temporary staff test link is not secure; this app is not ready for public deployment. `HOST` (default `127.0.0.1`) and `PORT` (default `3000`) configure the listener. Staff sessions are stored in server memory and reset on restart.
-- The server serves `dist/ufc-oscar/browser` and `/api` from the same origin. Static-only hosting will not save data. The old `/main.html` URL redirects to the app. Deploy at the root of the host; subdirectory hosting is not configured.
-- Existing data in the former hosted database is **not automatically migrated**. Do not overwrite or delete it; plan a separate validated migration if needed.
+- Local storage is specific to the browser and origin. Each browser has its own ceremonies, one ballot per ceremony, winners, and pickup records. Other users and devices cannot see or contribute to them; totals and pickup searches cover only this browser's ballot. Clearing browser data, private browsing, or browser eviction can erase everything.
+- Data is readable and editable by the browser user and scripts on the same origin. Staff demo mode provides no security. Do not use real personal data. A real shared event requires a separately hosted backend, access controls, and an appropriate privacy and backup plan.
+- Tabs refresh when local storage changes. Browsers supporting Web Locks serialize app operations; avoid simultaneous edits in multiple tabs, particularly where Web Locks are unavailable.
+- Existing data in the server's JSON file or the former hosted database is **not automatically migrated**. The Node server is retained for its existing tests, but the frontend no longer calls its API. Do not overwrite or delete existing data.
+- For this repository's GitHub Pages project site, build with `npm run build:pages` and publish `dist/ufc-oscar/browser` to Pages. If the repository name differs, use `npm run build -- --base-href=/YOUR-REPOSITORY/`; use `/` for a user or organization root site.
 
 ## Photo recognition
 
@@ -66,4 +62,4 @@ npm run build
 npm run format:check
 ```
 
-Tests cover photo review and nominee matching, ballot scoring, staff-only access, validation, concurrent JSON writes, ticket/donation updates and persistence across restarts. The local workload test saves 500 distinct ballots with up to 50 simultaneous submissions. A burst of 500 simultaneous connection attempts encountered local operating-system connection limits; load-test the actual server and proxy before the event rather than assuming it supports that burst. A physical phone camera and real AI integration require separate acceptance testing.
+Frontend tests cover local persistence, ceremony isolation, storage errors, photo review, scoring, and pickup. Server tests exercise the separately retained Node server, not GitHub Pages storage. A physical phone camera and real AI integration require separate acceptance testing.

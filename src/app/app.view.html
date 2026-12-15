@@ -41,6 +41,11 @@
 <main id="content" class="container py-4">
   <div class="row justify-content-center">
     <div class="col-12 col-xl-9 col-xxl-8">
+      <p class="alert alert-warning">
+        Browser-local demo: ballots, results, and pickup records stay on this browser and are not
+        shared with other devices. Clearing browser data deletes them. Staff demo mode is not
+        authentication. Do not enter real personal data. Avoid editing in multiple tabs at once.
+      </p>
       @if (store.ready() && store.staff()) {
         <nav class="nav nav-pills flex-wrap gap-2 mb-4" aria-label="Ballot navigation">
           @for (item of tabs; track item.id) {
@@ -66,7 +71,16 @@
             [disabled]="store.busy()"
             (click)="signOut()"
           >
-            Staff sign out
+            Exit staff demo mode
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm mb-3"
+            [disabled]="store.busy()"
+            (click)="store.enableStaffDemo()"
+          >
+            Enable staff demo mode
           </button>
         }
       }

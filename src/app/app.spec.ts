@@ -5,6 +5,7 @@ import { BallotEditor } from './ballot-editor';
 import { BallotStore } from './json-ballot-store';
 import { makeDraft, parsePhoto } from './ballot';
 import { PhotoReader } from './photo-reader';
+import { LocalBallotStorage } from './local-ballot-storage';
 
 const id = 'a'.repeat(64);
 let staff: boolean;
@@ -78,6 +79,25 @@ describe('Angular ballot UI', () => {
         });
       }),
     );
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: LocalBallotStorage,
+          useValue: {
+            async request(url: string, method: string, data: unknown, eventId: string) {
+              const response = await fetch(`/api/${url}`, {
+                method,
+                headers: { 'X-Event-Id': eventId },
+                body: data === undefined ? undefined : JSON.stringify(data),
+              });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error);
+              return result;
+            },
+          },
+        },
+      ],
+    });
   });
   afterEach(() => {
     TestBed.resetTestingModule();
@@ -92,7 +112,7 @@ describe('Angular ballot UI', () => {
     const app = fixture.componentInstance;
     expect(app.store.staff()).toBe(true);
     expect(window.location.search).toBe('?keep=yes');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Staff sign out');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Exit staff demo mode');
     await app.signOut();
     expect(app.store.staff()).toBe(false);
   });

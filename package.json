@@ -7,6 +7,7 @@
     "start": "npm run build && node server/index.mjs",
     "serve": "node server/index.mjs",
     "build": "ng build",
+    "build:pages": "ng build --base-href=/ufcoscars/",
     "test:server": "node --test server/*.test.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
